@@ -1,0 +1,16 @@
+<template><form class="academic" @submit.prevent="send"><router-link to="/administracion">← Volver a administración</router-link><header><h1>Invitar colaborador</h1><div><v-btn to="/administracion" variant="outlined">Cancelar</v-btn> <v-btn color="primary" prepend-icon="mdi-send-outline" type="submit" :loading="busy" :disabled="!ready">Enviar invitación</v-btn></div></header>
+<v-alert v-if="error" type="error">{{error}}</v-alert><v-alert v-if="sent" type="success">{{local?'Invitación registrada en el correo local de Laravel.':'Invitación enviada al correo institucional.'}} <router-link to="/administracion">Ver equipo</router-link></v-alert>
+<div class="form-grid"><div><section class="panel group"><h2>Datos de la invitación</h2><div class="pair">
+<label>Nombre completo<input required maxlength="150" v-model.trim="form.name"></label><label>Correo institucional<input type="email" maxlength="150" required v-model.trim="form.email"></label>
+<label>Rol asignado<select v-model="form.role" @change="selectRole"><option v-for="r in ['editor','reviewer','admin']" :value="r" :key="r">{{roles[r]}}</option></select></label>
+<label>Carrera o área<select v-model="form.carrera_id"><option :value="null">Sin carrera asignada</option><option v-for="c in careers" :key="c.id" :value="c.id">{{c.name}}</option></select></label></div><label>Mensaje de bienvenida (opcional)<textarea rows="4" maxlength="2000" v-model="form.welcome"/></label></section>
+<section class="panel group"><h2>Permisos incluidos</h2><p>Define qué acciones podrá realizar dentro del panel.</p><label v-for="a in abilities" :key="a.id" class="toggle"><span>{{a.name}}<small>{{a.description}}</small></span><input type="checkbox" :value="a.id" v-model="form.abilities" :disabled="form.role==='admin'"></label></section></div>
+<aside class="panel group"><header><h2>Resumen de envío</h2><span class="pill muted">{{sent?'Registrada':'Pendiente'}}</span></header><div class="toggle">Vigencia del enlace <strong>7 días</strong></div><div class="toggle">Canal de entrega <strong>{{local?'Correo local de Laravel':'Correo institucional'}}</strong></div><label class="toggle"><span>Enviar copia a mi correo<small>Recibe la confirmación del envío.</small></span><input type="checkbox" v-model="form.copy_sender"></label></aside></div></form></template>
+<script setup>
+import {reactive,ref,onMounted} from 'vue';import api from '../../utils/axios';import {abilities,roles,explain} from './administracion';
+const form=reactive({name:'',email:'',role:'editor',carrera_id:null,welcome:'',copy_sender:true,abilities:['wiki_publish']});
+const careers=ref([]),local=ref(false),ready=ref(false),busy=ref(false),sent=ref(false),error=ref('');
+function selectRole(){form.abilities=form.role==='admin'?abilities.map(a=>a.id):[form.role==='editor'?'wiki_publish':'project_review'];}
+onMounted(async()=>{try{const {data}=await api.get('/administracion');careers.value=data.careers;local.value=data.local_mail;ready.value=true;}catch(e){error.value=explain(e);}});
+async function send(){if(busy.value||sent.value)return;busy.value=true;error.value='';try{const {data}=await api.post('/administracion/invitaciones',form);local.value=data.local_mail;sent.value=true;ready.value=false;}catch(e){error.value=explain(e);}finally{busy.value=false;}}
+</script><style src="../carrera/academic.css"></style>

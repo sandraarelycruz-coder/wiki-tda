@@ -1,0 +1,6 @@
+<template><form class="academic accept panel" @submit.prevent="accept"><h1>Activar cuenta de Wiki TDA</h1><p>Elige una contraseña para aceptar tu invitación.</p><label>Nueva contraseña<input type="password" v-model="password" autocomplete="new-password" required minlength="10" maxlength="72"></label><label>Confirmar contraseña<input type="password" v-model="confirmation" autocomplete="new-password" required minlength="10"></label><v-alert v-if="error" type="error">{{error}}</v-alert><v-btn type="submit" color="primary" :loading="busy">Activar cuenta</v-btn></form></template>
+<script setup>
+import {ref} from 'vue';import {useRouter} from 'vue-router';import api from '../../utils/axios';import {explain} from './administracion';
+const router=useRouter(),password=ref(''),confirmation=ref(''),busy=ref(false),error=ref('');const token=window.location.hash.slice(1);
+async function accept(){if(password.value!==confirmation.value){error.value='Las contraseñas deben coincidir.';return;}busy.value=true;try{await api.post('/invitaciones/aceptar',{token,password:password.value,password_confirmation:confirmation.value});await router.replace('/login');}catch(e){error.value=explain(e);}finally{busy.value=false;}}
+</script><style src="../carrera/academic.css"></style><style scoped>.accept{max-width:480px;margin:8vh auto;padding:30px}.accept .v-btn{margin-top:20px}</style>
